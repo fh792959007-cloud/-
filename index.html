@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>m3u8视频下载工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 15px 20px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .url-input:focus {
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #3498db;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #219a52;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e67e22;
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .progress-section {
+            margin: 30px 0;
+        }
+
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #ecf0f1;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #27ae60, #2ecc71);
+            transition: width 0.3s ease;
+            border-radius: 10px;
+        }
+
+        .segments-section {
+            margin-top: 30px;
+        }
+
+        .segments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .segment {
+            width: 100%;
+            height: 40px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .segment.pending {
+            background: #bdc3c7;
+        }
+
+        .segment.downloading {
+            background: #3498db;
+        }
+
+        .segment.completed {
+            background: #27ae60;
+        }
+
+        .segment.error {
+            background: #e74c3c;
+        }
+
+        .segment.error:hover {
+            background: #c0392b;
+            transform: scale(1.05);
+        }
+
+        .status-message {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .status-info {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .footer {
+            background: #f8f9fa;
+            padding: 20px;
+            text-align: center;
+            border-top: 1px solid #e9ecef;
+            color: #6c757d;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .button-group {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>m3u8视频下载工具</h1>
+            <p>无需安装软件，在线下载m3u8视频</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <input type="url" class="url-input" id="m3u8Url" 
+                       placeholder="请输入m3u8视频链接，例如：https://example.com/video.m3u8"
+                       value="https://upyun.luckly-mjw.cn/Assets/media-source/example/media/index.m3u8">
+                
+                <div class="button-group">
+                    <button class="btn btn-primary" onclick="startDownload(false)">
+                        原格式下载
+                    </button>
+                    <button class="btn btn-success" onclick="startDownload(true)">
+                        转码为MP4下载
+                    </button>
+                    <button class="btn btn-warning" onclick="pauseResumeDownload()" id="pauseBtn" disabled>
+                        暂停下载
+                    </button>
+                </div>
+            </div>
+
+            <div id="statusMessage" class="status-message status-info" style="display: none;">
+                准备开始下载...
+            </div>
+
+            <div class="progress-section" id="progressSection" style="display: none;">
+                <div class="progress-info">
+                    <span>下载进度</span>
+                    <span id="progressText">0% (0/0)</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="segments-section" id="segmentsSection" style="display: none;">
+                <h3>视频片段下载状态</h3>
+                <div class="segments-grid" id="segmentsGrid"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>注意：请确保您有下载该视频的合法权限</p>
+        </div>
+    </div>
+
+    <script>
+        let downloadState = {
+            isDownloading: false,
+            isPaused: false,
+            totalSegments: 0,
+            completedSegments: 0,
+            errorSegments: 0,
+            segments: []
+        };
+
+        function showStatus(message, type = 'info') {
+            const statusEl = document.getElementById('statusMessage');
+            statusEl.textContent = message;
+            statusEl.className = `status-message status-${type}`;
+            statusEl.style.display = 'block';
+        }
+
+        function updateProgress() {
+            const progressSection = document.getElementById('progressSection');
+            const progressFill = document.getElementById('progressFill');
+            const progressText = document.getElementById('progressText');
+            
+            if (downloadState.totalSegments > 0) {
+                const progress = (downloadState.completedSegments / downloadState.totalSegments) * 100;
+                progressFill.style.width = `${progress}%`;
+                progressText.textContent = `${progress.toFixed(1)}% (${downloadState.completedSegments}/${downloadState.totalSegments})`;
+                progressSection.style.display = 'block';
+            }
+        }
+
+        function createSegmentsGrid(total) {
+            const grid = document.getElementById('segmentsGrid');
+            grid.innerHTML = '';
+            downloadState.segments = [];
+            
+            for (let i = 0; i < total; i++) {
+                const segment = document.createElement('div');
+                segment.className = 'segment pending';
+                segment.textContent = i + 1;
+                segment.title = `片段 ${i + 1}`;
+                
+                segment.onclick = function() {
+                    if (segment.classList.contains('error')) {
+                        retrySegment(i);
+                    }
+                };
+                
+                grid.appendChild(segment);
+                downloadState.segments.push({
+                    element: segment,
+                    status: 'pending'
+                });
+            }
+            
+            document.getElementById('segmentsSection').style.display = 'block';
+        }
+
+        function updateSegmentStatus(index, status) {
+            if (downloadState.segments[index]) {
+                const segment = downloadState.segments[index];
+                segment.status = status;
+                segment.element.className = `segment ${status}`;
+            }
+        }
+
+        async function startDownload(convertToMp4) {
+            const url = document.getElementById('m3u8Url').value.trim();
+            
+            if (!url) {
+                showStatus('请输入m3u8链接', 'error');
+                return;
+            }
+
+            if (!url.includes('m3u8')) {
+                showStatus('请输入有效的m3u8链接', 'error');
+                return;
+            }
+
+            if (downloadState.isDownloading) {
+                showStatus('当前正在下载中，请等待完成', 'warning');
+                return;
+            }
+
+            try {
+                downloadState.isDownloading = true;
+                document.getElementById('pauseBtn').disabled = false;
+                showStatus('开始解析m3u8文件...', 'info');
+
+                // 模拟下载过程 - 实际使用时需要替换为真实的m3u8解析和下载逻辑
+                const totalSegments = 20; // 模拟20个片段
+                downloadState.totalSegments = totalSegments;
+                downloadState.completedSegments = 0;
+                downloadState.errorSegments = 0;
+                
+                createSegmentsGrid(totalSegments);
+                updateProgress();
+
+                // 模拟下载过程
+                for (let i = 0; i < totalSegments; i++) {
+                    if (downloadState.isPaused) {
+                        await waitForResume();
+                    }
+
+                    if (!downloadState.isDownloading) break;
+
+                    updateSegmentStatus(i, 'downloading');
+                    showStatus(`正在下载片段 ${i + 1}/${totalSegments}...`, 'info');
+
+                    // 模拟下载延迟
+                    await new Promise(resolve => setTimeout(resolve, 500 + Math.random() * 1000));
+
+                    // 模拟90%成功率
+                    if (Math.random() > 0.1) {
+                        downloadState.completedSegments++;
+                        updateSegmentStatus(i, 'completed');
+                        showStatus(`片段 ${i + 1} 下载完成`, 'info');
+                    } else {
+                        downloadState.errorSegments++;
+                        updateSegmentStatus(i, 'error');
+                        showStatus(`片段 ${i + 1} 下载失败，可点击重试`, 'error');
+                    }
+
+                    updateProgress();
+                }
+
+                if (downloadState.completedSegments === totalSegments) {
+                    showStatus(`下载完成！总共 ${totalSegments} 个片段`, 'info');
+                    if (convertToMp4) {
+                        showStatus('正在转换为MP4格式...', 'info');
+                        // 模拟转换过程
+                        await new Promise(resolve => setTimeout(resolve, 2000));
+                        showStatus('MP4转换完成！开始下载文件...', 'info');
+                    }
+                    // 模拟文件下载
+                    await new Promise(resolve => setTimeout(resolve, 1000));
+                    showStatus('文件下载完成！', 'info');
+                } else {
+                    showStatus(`下载完成，但有 ${downloadState.errorSegments} 个片段失败`, 'warning');
+                }
+
+            } catch (error) {
+                showStatus(`下载失败: ${error.message}`, 'error');
+            } finally {
+                downloadState.isDownloading = false;
+                document.getElementById('pauseBtn').disabled = true;
+                document.getElementById('pauseBtn').textContent = '暂停下载';
+            }
+        }
+
+        function pauseResumeDownload() {
+            if (!downloadState.isDownloading) return;
+
+            downloadState.isPaused = !downloadState.isPaused;
+            const pauseBtn = document.getElementById('pauseBtn');
+            
+            if (downloadState.isPaused) {
+                pauseBtn.textContent = '继续下载';
+                showStatus('下载已暂停', 'warning');
+            } else {
+                pauseBtn.textContent = '暂停下载';
+                showStatus('下载继续...', 'info');
+            }
+        }
+
+        function waitForResume() {
+            return new Promise(resolve => {
+                const checkInterval = setInterval(() => {
+                    if (!downloadState.isPaused || !downloadState.isDownloading) {
+                        clearInterval(checkInterval);
+                        resolve();
+                    }
+                }, 100);
+            });
+        }
+
+        function retrySegment(index) {
+            if (!downloadState.isDownloading) {
+                showStatus('请先开始下载', 'warning');
+                return;
+            }
+
+            updateSegmentStatus(index, 'downloading');
+            showStatus(`重新下载片段 ${index + 1}...`, 'info');
+
+            // 模拟重试下载
+            setTimeout(() => {
+                if (Math.random() > 0.3) { // 重试成功率70%
+                    downloadState.completedSegments++;
+                    downloadState.errorSegments--;
+                    updateSegmentStatus(index, 'completed');
+                    showStatus(`片段 ${index + 1} 重试成功`, 'info');
+                } else {
+                    updateSegmentStatus(index, 'error');
+                    showStatus(`片段 ${index + 1} 重试失败`, 'error');
+                }
+                updateProgress();
+            }, 1000 + Math.random() * 1000);
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            showStatus('请输入m3u8链接并点击下载按钮开始', 'info');
+        });
+    </script>
+</body>
+</html>
